@@ -1,7 +1,7 @@
 # GuicedEE GraphQL
 
 [![Build](https://github.com/GuicedEE/GraphQL/actions/workflows/build.yml/badge.svg)](https://github.com/GuicedEE/GraphQL/actions/workflows/build.yml)
-[![Maven Central](https://img.shields.io/maven-central/v/com.guicedee/graphql)](https://central.sonatype.com/artifact/com.guicedee/graphql)
+[![Maven Central](https://img.shields.io/maven-central/v/guiced.net/graphql)](https://central.sonatype.com/artifact/guiced.net/graphql)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue)](https://www.apache.org/licenses/LICENSE-2.0)
 
 ![Java 25+](https://img.shields.io/badge/Java-25%2B-green)
@@ -17,7 +17,7 @@ Built on [Vert.x 5](https://vertx.io/) · [GraphQL-Java](https://www.graphql-jav
 
 ```xml
 <dependency>
-  <groupId>com.guicedee</groupId>
+  <groupId>guiced.net</groupId>
   <artifactId>graphql</artifactId>
 </dependency>
 ```
@@ -26,7 +26,7 @@ Built on [Vert.x 5](https://vertx.io/) · [GraphQL-Java](https://www.graphql-jav
 <summary>Gradle (Kotlin DSL)</summary>
 
 ```kotlin
-implementation("com.guicedee:graphql:2.4.1")
+implementation("guiced.net:graphql:2.6.0")
 ```
 </details>
 
