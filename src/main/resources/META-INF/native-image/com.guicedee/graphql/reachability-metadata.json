@@ -1,0 +1,22 @@
+{
+  "reflection": [
+    {
+      "type": "com.guicedee.vertx.graphql.GraphQLOptions",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.guicedee.vertx.graphql.implementations.GraphQLModule",
+      "methods": [
+        {
+          "name": "provideGraphQL",
+          "parameterTypes": []
+        }
+      ]
+    }
+  ]
+}
