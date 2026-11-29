@@ -11,7 +11,7 @@
     <packaging>jar</packaging>
     <version>2.7.0-SNAPSHOT</version>
     <name>Guiced GraphQL</name>
-    <description>GraphQL integration for GuicedEE using Vert.x Web GraphQL</description>
+    <description>GraphQL integration for Guiced using Vert.x Web GraphQL</description>
     <url>https://guicedee.com</url>
     <licenses>
         <license>

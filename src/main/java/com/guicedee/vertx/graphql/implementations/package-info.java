@@ -1,5 +1,5 @@
 /**
- * Internal implementation classes for the GuicedEE GraphQL module.
+ * Internal implementation classes for the Guiced GraphQL module.
  */
 package com.guicedee.vertx.graphql.implementations;
 

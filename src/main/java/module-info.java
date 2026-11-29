@@ -5,7 +5,7 @@ import com.guicedee.vertx.web.spi.VertxHttpServerOptionsConfigurator;
 import com.guicedee.vertx.web.spi.VertxRouterConfigurator;
 
 /**
- * GuicedEE GraphQL module — annotation-driven GraphQL integration using Vert.x Web GraphQL.
+ * Guiced GraphQL module — annotation-driven GraphQL integration using Vert.x Web GraphQL.
  *
  * <p>Provides HTTP, WebSocket, and GraphiQL endpoints, auto-configured with
  * {@link io.vertx.ext.web.handler.graphql.instrumentation.VertxFutureAdapter VertxFutureAdapter}

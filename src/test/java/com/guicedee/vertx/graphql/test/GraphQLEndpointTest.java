@@ -13,7 +13,7 @@ import java.time.temporal.ChronoUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Integration test that bootstraps GuicedEE, starts the Vert.x HTTP server,
+ * Integration test that bootstraps Guiced, starts the Vert.x HTTP server,
  * and verifies the GraphQL HTTP endpoint.
  */
 public class GraphQLEndpointTest

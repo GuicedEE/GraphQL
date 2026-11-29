@@ -5,7 +5,7 @@ import com.guicedee.client.Environment;
 import lombok.Data;
 
 /**
- * Environment-driven configuration for the GuicedEE GraphQL module.
+ * Environment-driven configuration for the Guiced GraphQL module.
  *
  * <p>All settings can be overridden via system properties or environment variables.</p>
  *

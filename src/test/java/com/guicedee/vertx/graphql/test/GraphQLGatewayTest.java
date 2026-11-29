@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * <p>This test:
  * <ol>
- *     <li>Boots GuicedEE with the local GraphQL endpoint (hello/greet)</li>
+ *     <li>Boots Guiced with the local GraphQL endpoint (hello/greet)</li>
  *     <li>Registers the local service in the service registry with graphqlPath metadata</li>
  *     <li>Enables the gateway and verifies it can introspect the local schema</li>
  *     <li>Verifies proxy data fetchers can forward queries</li>

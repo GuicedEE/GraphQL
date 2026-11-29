@@ -1,4 +1,4 @@
-name: GuicedEE GraphQL Library
+name: Guiced GraphQL Library
 on:
   workflow_dispatch:
     inputs:

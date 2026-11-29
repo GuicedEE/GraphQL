@@ -1,4 +1,4 @@
-# GuicedEE GraphQL
+# Guiced GraphQL
 
 [![Build](https://github.com/GuicedEE/GraphQL/actions/workflows/build.yml/badge.svg)](https://github.com/GuicedEE/GraphQL/actions/workflows/build.yml)
 [![Maven Central](https://img.shields.io/maven-central/v/guiced.net/graphql)](https://central.sonatype.com/artifact/guiced.net/graphql)
@@ -8,7 +8,7 @@
 ![Guice 7](https://img.shields.io/badge/Guice-7%2B-green)
 ![Vert.X 5](https://img.shields.io/badge/Vert.x-5%2B-green)
 
-**GraphQL integration for [GuicedEE](https://github.com/GuicedEE)** powered by [Vert.x Web GraphQL](https://vertx.io/docs/vertx-web-graphql/java/).
+**GraphQL integration for [Guiced](https://github.com/GuicedEE)** powered by [Vert.x Web GraphQL](https://vertx.io/docs/vertx-web-graphql/java/).
 Add the dependency, implement an `IGraphQLSchemaProvider`, and the module auto-registers HTTP, WebSocket, and optional GraphiQL endpoints — zero manual router wiring required.
 
 Built on [Vert.x 5](https://vertx.io/) · [GraphQL-Java](https://www.graphql-java.com/) · [Google Guice](https://github.com/google/guice) · JPMS module `com.guicedee.vertx.graphql` · Java 25+
@@ -87,7 +87,7 @@ module my.app {
 my.app.MySchemaProvider
 ```
 
-**Step 4** — Bootstrap GuicedEE:
+**Step 4** — Bootstrap Guiced:
 
 ```java
 IGuiceContext.registerModuleForScanning.add("my.app");
@@ -234,7 +234,7 @@ GraphQL graphQL = IGuiceContext.get(GraphQL.class);
 flowchart LR
     com_guicedee_vertx_graphql["com.guicedee.vertx.graphql"]
     com_guicedee_vertx_graphql --> com_guicedee_vertx_web["com.guicedee.vertx.web<br/>Vert.x Web + Router SPI"]
-    com_guicedee_vertx_graphql --> com_guicedee_client["com.guicedee.client<br/>GuicedEE SPI contracts"]
+    com_guicedee_vertx_graphql --> com_guicedee_client["com.guicedee.client<br/>Guiced SPI contracts"]
     com_guicedee_vertx_graphql --> io_vertx_web_graphql["io.vertx.web.graphql<br/>Vert.x Web GraphQL"]
     com_guicedee_vertx_graphql --> com_graphqljava["com.graphqljava<br/>GraphQL-Java"]
     com_graphqljava --> com_google_common["com.google.common<br/>Guava (canonical)"]
@@ -244,9 +244,9 @@ flowchart LR
 ## 🛡️ Dependency Hygiene
 
 GraphQL-Java ships a **shaded copy of Guava** embedded under `graphql.com.google.common.*`.
-The GuicedEE shade module `com.graphqljava` **strips that embedded copy out** and rewrites
+The Guiced shade module `com.graphqljava` **strips that embedded copy out** and rewrites
 GraphQL-Java's internal references back to the real `com.google.common` package, so the runtime
-reuses the **canonical `com.google.guava:guava` (JPMS module `com.google.common`)** that GuicedEE
+reuses the **canonical `com.google.guava:guava` (JPMS module `com.google.common`)** that Guiced
 already ships and patches centrally.
 
 Benefits:
