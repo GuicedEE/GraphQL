@@ -26,13 +26,11 @@ import java.util.logging.Logger;
  * Guice module that builds and binds the {@link GraphQL} instance from SPI-contributed
  * schema providers, with Vert.x instrumentations auto-configured.
  */
-public class GraphQLModule extends AbstractModule implements IGuiceModule<GraphQLModule>
-{
+public class GraphQLModule extends AbstractModule implements IGuiceModule<GraphQLModule> {
     private static final Logger log = Logger.getLogger("GraphQLModule");
 
     @Override
-    protected void configure()
-    {
+    protected void configure() {
         bind(GraphQLOptions.class).asEagerSingleton();
     }
 
@@ -45,51 +43,45 @@ public class GraphQLModule extends AbstractModule implements IGuiceModule<GraphQ
     @Provides
     @Singleton
     @SuppressWarnings("rawtypes")
-    GraphQL provideGraphQL()
-    {
-        Set<IGraphQLSchemaProvider> providers = IGuiceContext.loaderToSet(
-                ServiceLoader.load(IGraphQLSchemaProvider.class));
+    GraphQL provideGraphQL() {
+        Set<IGraphQLSchemaProvider> providers =
+                IGuiceContext.loaderToSet(ServiceLoader.load(IGraphQLSchemaProvider.class));
 
         TypeDefinitionRegistry mergedRegistry = new TypeDefinitionRegistry();
         RuntimeWiring.Builder wiringBuilder = RuntimeWiring.newRuntimeWiring();
 
-        for (IGraphQLSchemaProvider<?> provider : providers)
-        {
-            try
-            {
+        for (IGraphQLSchemaProvider<?> provider : providers) {
+            try {
                 TypeDefinitionRegistry typeDefs = provider.getTypeDefinitions();
-                if (typeDefs != null)
-                {
+                if (typeDefs != null) {
                     mergedRegistry.merge(typeDefs);
                 }
                 wiringBuilder = provider.configureWiring(wiringBuilder);
-            }
-            catch (Throwable t)
-            {
-                log.log(Level.SEVERE, "Error loading GraphQL schema provider: " + provider.getClass().getName(), t);
+            } catch (Throwable t) {
+                log.log(
+                        Level.SEVERE,
+                        "Error loading GraphQL schema provider: "
+                                + provider.getClass().getName(),
+                        t);
             }
         }
 
         // A feature module may be the first contributor to an operation (e.g.
         // `extend type Mutation`). Supply only missing conventional operation
         // roots, leaving existing provider-owned root definitions untouched.
-        for (String root : java.util.List.of("Query", "Mutation", "Subscription"))
-        {
+        for (String root : java.util.List.of("Query", "Mutation", "Subscription")) {
             if (mergedRegistry.getType(root).isEmpty()
-                    && mergedRegistry.objectTypeExtensions().containsKey(root))
-            {
-                mergedRegistry.add(ObjectTypeDefinition.newObjectTypeDefinition().name(root).build());
+                    && mergedRegistry.objectTypeExtensions().containsKey(root)) {
+                mergedRegistry.add(ObjectTypeDefinition.newObjectTypeDefinition()
+                        .name(root)
+                        .build());
             }
         }
 
-        GraphQLSchema schema = new SchemaGenerator()
-                .makeExecutableSchema(mergedRegistry, wiringBuilder.build());
+        GraphQLSchema schema = new SchemaGenerator().makeExecutableSchema(mergedRegistry, wiringBuilder.build());
 
         return GraphQL.newGraphQL(schema)
-                .instrumentation(new ChainedInstrumentation(
-                        VertxFutureAdapter.create(),
-                        new JsonObjectAdapter()))
+                .instrumentation(new ChainedInstrumentation(VertxFutureAdapter.create(), new JsonObjectAdapter()))
                 .build();
     }
 }
-

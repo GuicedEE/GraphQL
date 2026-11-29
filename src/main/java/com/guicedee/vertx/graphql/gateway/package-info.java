@@ -5,4 +5,3 @@
  * {@code graphqlPath} metadata in the service registry are introspected and merged.</p>
  */
 package com.guicedee.vertx.graphql.gateway;
-

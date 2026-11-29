@@ -13,8 +13,7 @@ import org.dataloader.DataLoaderRegistry;
  * <p>Register in both {@code module-info.java} and
  * {@code META-INF/services/com.guicedee.vertx.graphql.services.IGraphQLDataLoaderProvider}.</p>
  */
-public interface IGraphQLDataLoaderProvider<J extends IGraphQLDataLoaderProvider<J>> extends IDefaultService<J>
-{
+public interface IGraphQLDataLoaderProvider<J extends IGraphQLDataLoaderProvider<J>> extends IDefaultService<J> {
     /**
      * Registers data loaders into the given registry.
      *
@@ -22,4 +21,3 @@ public interface IGraphQLDataLoaderProvider<J extends IGraphQLDataLoaderProvider
      */
     void configureDataLoaders(DataLoaderRegistry registry);
 }
-

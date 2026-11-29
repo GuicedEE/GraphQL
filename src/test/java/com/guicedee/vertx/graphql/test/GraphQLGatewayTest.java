@@ -28,20 +28,17 @@ import static org.junit.jupiter.api.Assertions.*;
  * </ol>
  */
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-public class GraphQLGatewayTest
-{
+public class GraphQLGatewayTest {
     private static boolean booted = false;
 
     @BeforeAll
-    static void setUp() throws Exception
-    {
+    static void setUp() throws Exception {
         // Enable gateway for testing
         System.setProperty("GRAPHQL_GATEWAY_ENABLED", "true");
         System.setProperty("GRAPHQL_GATEWAY_ENVIRONMENT", "");
         System.setProperty("GRAPHQL_GATEWAY_TIMEOUT_MS", "10000");
 
-        if (!booted)
-        {
+        if (!booted) {
             IGuiceContext.instance().inject();
             // Allow Vert.x server to start
             Thread.sleep(2000);
@@ -56,20 +53,16 @@ public class GraphQLGatewayTest
      * Registers the local GraphQL service (running on localhost:8080) into the service registry
      * with graphqlPath metadata so the gateway can discover it.
      */
-    private static void registerLocalServiceInRegistry()
-    {
-        try
-        {
+    private static void registerLocalServiceInRegistry() {
+        try {
             Class<?> registryClass = Class.forName("com.guicedee.service.registry.ServiceRegistry");
             Class<?> entryClass = Class.forName("com.guicedee.service.registry.ServiceEntry");
             Class<?> statusClass = Class.forName("com.guicedee.service.registry.ServiceStatus");
 
             // Get ServiceStatus.UP
             Object statusUp = null;
-            for (Object constant : statusClass.getEnumConstants())
-            {
-                if ("UP".equals(constant.toString()))
-                {
+            for (Object constant : statusClass.getEnumConstants()) {
+                if ("UP".equals(constant.toString())) {
                     statusUp = constant;
                     break;
                 }
@@ -78,8 +71,7 @@ public class GraphQLGatewayTest
             // Create a ServiceEntry with graphqlPath metadata
             Map<String, String> metadata = Map.of(
                     "graphqlPath", "/graphql",
-                    "graphqlEnvironments", "dev,int,prod"
-            );
+                    "graphqlEnvironments", "dev,int,prod");
 
             // Use the constructor: ServiceEntry(name, url, healthPath, status, lastChecked, metadata)
             var constructor = entryClass.getConstructor(
@@ -90,21 +82,16 @@ public class GraphQLGatewayTest
                     "/health/ready",
                     statusUp,
                     Instant.now(),
-                    metadata
-            );
+                    metadata);
 
             // Register it
             var registerMethod = registryClass.getMethod("register", entryClass);
             registerMethod.invoke(null, entry);
 
             System.out.println("[TEST] Registered test-graphql-service in service registry");
-        }
-        catch (ClassNotFoundException e)
-        {
+        } catch (ClassNotFoundException e) {
             System.out.println("[TEST] service-registry not available, skipping registry setup: " + e.getMessage());
-        }
-        catch (Exception e)
-        {
+        } catch (Exception e) {
             System.out.println("[TEST] Failed to register service: " + e.getMessage());
             e.printStackTrace();
         }
@@ -112,8 +99,7 @@ public class GraphQLGatewayTest
 
     @Test
     @Order(1)
-    public void testGatewayIsEnabled()
-    {
+    public void testGatewayIsEnabled() {
         System.setProperty("GRAPHQL_GATEWAY_ENABLED", "true");
         RemoteGraphQLSchemaProvider provider = new RemoteGraphQLSchemaProvider();
         // The provider should attempt to introspect when enabled
@@ -122,8 +108,7 @@ public class GraphQLGatewayTest
 
     @Test
     @Order(2)
-    public void testGatewayDisabledReturnsEmptyRegistry()
-    {
+    public void testGatewayDisabledReturnsEmptyRegistry() {
         System.setProperty("GRAPHQL_GATEWAY_ENABLED", "false");
         RemoteGraphQLSchemaProvider provider = new RemoteGraphQLSchemaProvider();
         TypeDefinitionRegistry result = provider.getTypeDefinitions();
@@ -134,19 +119,18 @@ public class GraphQLGatewayTest
 
     @Test
     @Order(3)
-    public void testGatewayIntrospectionFromLocalService() throws Exception
-    {
+    public void testGatewayIntrospectionFromLocalService() throws Exception {
         // First verify the local GraphQL endpoint is working
         HttpClient client = HttpClient.newBuilder()
-                                      .connectTimeout(Duration.of(5, ChronoUnit.SECONDS))
-                                      .build();
+                .connectTimeout(Duration.of(5, ChronoUnit.SECONDS))
+                .build();
 
         HttpResponse<String> response = client.send(
                 HttpRequest.newBuilder()
-                           .POST(HttpRequest.BodyPublishers.ofString("{\"query\": \"{ hello }\"}"))
-                           .header("Content-Type", "application/json")
-                           .uri(new URI("http://localhost:8080/graphql"))
-                           .build(),
+                        .POST(HttpRequest.BodyPublishers.ofString("{\"query\": \"{ hello }\"}"))
+                        .header("Content-Type", "application/json")
+                        .uri(new URI("http://localhost:8080/graphql"))
+                        .build(),
                 HttpResponse.BodyHandlers.ofString());
 
         assertEquals(200, response.statusCode(), "Local GraphQL endpoint should be available");
@@ -156,25 +140,25 @@ public class GraphQLGatewayTest
         RemoteGraphQLSchemaProvider provider = new RemoteGraphQLSchemaProvider();
         TypeDefinitionRegistry registry = provider.getTypeDefinitions();
 
-        System.out.println("[TEST] Gateway introspected types: " + registry.types().keySet());
+        System.out.println(
+                "[TEST] Gateway introspected types: " + registry.types().keySet());
 
         // The gateway should have discovered the test-graphql-service and introspected its schema
-        assertFalse(registry.types().isEmpty(),
+        assertFalse(
+                registry.types().isEmpty(),
                 "Gateway should have introspected at least one type from the remote service");
 
         // Verify Query type was found
-        assertTrue(registry.getType("Query").isPresent(),
-                "Gateway should have discovered the Query type");
+        assertTrue(registry.getType("Query").isPresent(), "Gateway should have discovered the Query type");
     }
 
     @Test
     @Order(4)
-    public void testGatewayIntrospectionQuery() throws Exception
-    {
+    public void testGatewayIntrospectionQuery() throws Exception {
         // Test that the standard introspection query works against the local endpoint
         HttpClient client = HttpClient.newBuilder()
-                                      .connectTimeout(Duration.of(5, ChronoUnit.SECONDS))
-                                      .build();
+                .connectTimeout(Duration.of(5, ChronoUnit.SECONDS))
+                .build();
 
         String introspectionQuery = """
                 {"query": "{ __schema { queryType { name } types { name kind } } }"}
@@ -182,22 +166,21 @@ public class GraphQLGatewayTest
 
         HttpResponse<String> response = client.send(
                 HttpRequest.newBuilder()
-                           .POST(HttpRequest.BodyPublishers.ofString(introspectionQuery))
-                           .header("Content-Type", "application/json")
-                           .uri(new URI("http://localhost:8080/graphql"))
-                           .build(),
+                        .POST(HttpRequest.BodyPublishers.ofString(introspectionQuery))
+                        .header("Content-Type", "application/json")
+                        .uri(new URI("http://localhost:8080/graphql"))
+                        .build(),
                 HttpResponse.BodyHandlers.ofString());
 
         assertEquals(200, response.statusCode(), "Introspection should succeed");
-        assertTrue(response.body().contains("\"name\":\"Query\""),
-                "Introspection should contain Query type");
-        System.out.println("[TEST] Introspection result: " + response.body().substring(0, Math.min(500, response.body().length())));
+        assertTrue(response.body().contains("\"name\":\"Query\""), "Introspection should contain Query type");
+        System.out.println("[TEST] Introspection result: "
+                + response.body().substring(0, Math.min(500, response.body().length())));
     }
 
     @Test
     @Order(5)
-    public void testGatewayEnvironmentFiltering()
-    {
+    public void testGatewayEnvironmentFiltering() {
         // Set environment to something that doesn't match
         System.setProperty("GRAPHQL_GATEWAY_ENVIRONMENT", "staging");
 
@@ -205,8 +188,8 @@ public class GraphQLGatewayTest
         TypeDefinitionRegistry registry = provider.getTypeDefinitions();
 
         // The service is registered with "dev,int,prod" environments, so "staging" should filter it out
-        assertTrue(registry.types().isEmpty(),
-                "Gateway should filter out services not matching the current environment");
+        assertTrue(
+                registry.types().isEmpty(), "Gateway should filter out services not matching the current environment");
 
         // Reset
         System.setProperty("GRAPHQL_GATEWAY_ENVIRONMENT", "");
@@ -214,8 +197,7 @@ public class GraphQLGatewayTest
 
     @Test
     @Order(6)
-    public void testGatewayEnvironmentMatch()
-    {
+    public void testGatewayEnvironmentMatch() {
         // Set environment to one that matches
         System.setProperty("GRAPHQL_GATEWAY_ENVIRONMENT", "dev");
 
@@ -223,21 +205,19 @@ public class GraphQLGatewayTest
         TypeDefinitionRegistry registry = provider.getTypeDefinitions();
 
         // The service is registered with "dev,int,prod" environments, so "dev" should match
-        assertFalse(registry.types().isEmpty(),
-                "Gateway should include services matching the current environment");
+        assertFalse(registry.types().isEmpty(), "Gateway should include services matching the current environment");
 
-        System.out.println("[TEST] Environment 'dev' matched, types: " + registry.types().keySet());
+        System.out.println(
+                "[TEST] Environment 'dev' matched, types: " + registry.types().keySet());
 
         // Reset
         System.setProperty("GRAPHQL_GATEWAY_ENVIRONMENT", "");
     }
 
     @AfterAll
-    static void tearDown()
-    {
+    static void tearDown() {
         System.clearProperty("GRAPHQL_GATEWAY_ENABLED");
         System.clearProperty("GRAPHQL_GATEWAY_ENVIRONMENT");
         System.clearProperty("GRAPHQL_GATEWAY_TIMEOUT_MS");
     }
 }
-

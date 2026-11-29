@@ -13,8 +13,7 @@ import graphql.schema.idl.TypeDefinitionRegistry;
  * <p>Register in both {@code module-info.java} and
  * {@code META-INF/services/com.guicedee.vertx.graphql.services.IGraphQLSchemaProvider}.</p>
  */
-public interface IGraphQLSchemaProvider<J extends IGraphQLSchemaProvider<J>> extends IDefaultService<J>
-{
+public interface IGraphQLSchemaProvider<J extends IGraphQLSchemaProvider<J>> extends IDefaultService<J> {
     /**
      * Returns the type definitions (SDL) contributed by this provider.
      *
@@ -30,4 +29,3 @@ public interface IGraphQLSchemaProvider<J extends IGraphQLSchemaProvider<J>> ext
      */
     RuntimeWiring.Builder configureWiring(RuntimeWiring.Builder builder);
 }
-

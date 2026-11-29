@@ -51,40 +51,36 @@ import java.util.logging.Logger;
  *     graphqlEnvironments = {"dev", "int"})
  * }</pre>
  */
-public class RemoteGraphQLSchemaProvider implements IGraphQLSchemaProvider<RemoteGraphQLSchemaProvider>
-{
+public class RemoteGraphQLSchemaProvider implements IGraphQLSchemaProvider<RemoteGraphQLSchemaProvider> {
     // Keep optional WebClient types (including synthetic lambda signatures) out of this
     // service provider. Guice inspects declared methods before getTypeDefinitions runs.
     private IGraphQLSchemaProvider<?> delegate;
 
     @Override
-    public Integer sortOrder() { return Integer.MAX_VALUE - 100; }
+    public Integer sortOrder() {
+        return Integer.MAX_VALUE - 100;
+    }
 
-    private IGraphQLSchemaProvider<?> gateway()
-    {
-        if (!Boolean.parseBoolean(Environment.getProperty("GRAPHQL_GATEWAY_ENABLED", "false")))
-            return null;
+    private IGraphQLSchemaProvider<?> gateway() {
+        if (!Boolean.parseBoolean(Environment.getProperty("GRAPHQL_GATEWAY_ENABLED", "false"))) return null;
         if (delegate == null) delegate = new Gateway();
         return delegate;
     }
 
     @Override
-    public TypeDefinitionRegistry getTypeDefinitions()
-    {
+    public TypeDefinitionRegistry getTypeDefinitions() {
         var gateway = gateway();
         return gateway == null ? new TypeDefinitionRegistry() : gateway.getTypeDefinitions();
     }
 
     @Override
-    public RuntimeWiring.Builder configureWiring(RuntimeWiring.Builder builder)
-    {
+    public RuntimeWiring.Builder configureWiring(RuntimeWiring.Builder builder) {
         var gateway = gateway();
         return gateway == null ? builder : gateway.configureWiring(builder);
     }
 
     /** Loaded only after the optional gateway is explicitly enabled. */
-    private static final class Gateway implements IGraphQLSchemaProvider<Gateway>
-    {
+    private static final class Gateway implements IGraphQLSchemaProvider<Gateway> {
         private static final Logger log = Logger.getLogger("RemoteGraphQLSchemaProvider");
 
         private static final String INTROSPECTION_QUERY = """
@@ -116,23 +112,19 @@ public class RemoteGraphQLSchemaProvider implements IGraphQLSchemaProvider<Remot
         private final Map<String, RemoteServiceSchema> remoteSchemas = new LinkedHashMap<>();
 
         @Override
-        public Integer sortOrder()
-        {
+        public Integer sortOrder() {
             // Run after local providers so local schemas take priority
             return Integer.MAX_VALUE - 100;
         }
 
         @Override
-        public TypeDefinitionRegistry getTypeDefinitions()
-        {
-            if (!isEnabled())
-            {
+        public TypeDefinitionRegistry getTypeDefinitions() {
+            if (!isEnabled()) {
                 return new TypeDefinitionRegistry();
             }
 
             Map<String, String> graphqlUrls = getRemoteGraphQLUrls();
-            if (graphqlUrls.isEmpty())
-            {
+            if (graphqlUrls.isEmpty()) {
                 log.info("GraphQL Gateway: No remote services with graphqlPath found");
                 return new TypeDefinitionRegistry();
             }
@@ -140,24 +132,19 @@ public class RemoteGraphQLSchemaProvider implements IGraphQLSchemaProvider<Remot
             TypeDefinitionRegistry merged = new TypeDefinitionRegistry();
             long timeoutMs = Long.parseLong(Environment.getProperty("GRAPHQL_GATEWAY_TIMEOUT_MS", "10000"));
 
-            for (var entry : graphqlUrls.entrySet())
-            {
+            for (var entry : graphqlUrls.entrySet()) {
                 String serviceName = entry.getKey();
                 String url = entry.getValue();
-                try
-                {
+                try {
                     log.info("GraphQL Gateway: Introspecting schema from '" + serviceName + "' at " + url);
                     String sdl = introspectSchema(url, timeoutMs);
-                    if (sdl != null && !sdl.isBlank())
-                    {
+                    if (sdl != null && !sdl.isBlank()) {
                         TypeDefinitionRegistry remote = new SchemaParser().parse(sdl);
                         remoteSchemas.put(serviceName, new RemoteServiceSchema(serviceName, url, remote));
                         merged.merge(remote);
                         log.info("GraphQL Gateway: Merged schema from '" + serviceName + "'");
                     }
-                }
-                catch (Throwable t)
-                {
+                } catch (Throwable t) {
                     log.log(Level.WARNING, "GraphQL Gateway: Failed to introspect '" + serviceName + "' at " + url, t);
                 }
             }
@@ -166,26 +153,23 @@ public class RemoteGraphQLSchemaProvider implements IGraphQLSchemaProvider<Remot
         }
 
         @Override
-        public RuntimeWiring.Builder configureWiring(RuntimeWiring.Builder builder)
-        {
-            if (!isEnabled() || remoteSchemas.isEmpty())
-            {
+        public RuntimeWiring.Builder configureWiring(RuntimeWiring.Builder builder) {
+            if (!isEnabled() || remoteSchemas.isEmpty()) {
                 return builder;
             }
 
-            for (var entry : remoteSchemas.entrySet())
-            {
+            for (var entry : remoteSchemas.entrySet()) {
                 RemoteServiceSchema schema = entry.getValue();
                 TypeDefinitionRegistry registry = schema.registry();
 
                 // Register proxy data fetchers for Query fields from this remote service
                 registry.getType("Query").ifPresent(typeDef -> {
-                    if (typeDef instanceof ObjectTypeDefinition queryType)
-                    {
-                        for (FieldDefinition field : queryType.getFieldDefinitions())
-                        {
-                            builder.type("Query", typeBuilder ->
-                                    typeBuilder.dataFetcher(field.getName(),
+                    if (typeDef instanceof ObjectTypeDefinition queryType) {
+                        for (FieldDefinition field : queryType.getFieldDefinitions()) {
+                            builder.type(
+                                    "Query",
+                                    typeBuilder -> typeBuilder.dataFetcher(
+                                            field.getName(),
                                             createProxyDataFetcher(schema.url(), field.getName(), "query")));
                         }
                     }
@@ -193,12 +177,12 @@ public class RemoteGraphQLSchemaProvider implements IGraphQLSchemaProvider<Remot
 
                 // Register proxy data fetchers for Mutation fields from this remote service
                 registry.getType("Mutation").ifPresent(typeDef -> {
-                    if (typeDef instanceof ObjectTypeDefinition mutationType)
-                    {
-                        for (FieldDefinition field : mutationType.getFieldDefinitions())
-                        {
-                            builder.type("Mutation", typeBuilder ->
-                                    typeBuilder.dataFetcher(field.getName(),
+                    if (typeDef instanceof ObjectTypeDefinition mutationType) {
+                        for (FieldDefinition field : mutationType.getFieldDefinitions()) {
+                            builder.type(
+                                    "Mutation",
+                                    typeBuilder -> typeBuilder.dataFetcher(
+                                            field.getName(),
                                             createProxyDataFetcher(schema.url(), field.getName(), "mutation")));
                         }
                     }
@@ -208,19 +192,17 @@ public class RemoteGraphQLSchemaProvider implements IGraphQLSchemaProvider<Remot
             return builder;
         }
 
-        private DataFetcher<?> createProxyDataFetcher(String remoteUrl, String fieldName, String operationType)
-        {
+        private DataFetcher<?> createProxyDataFetcher(String remoteUrl, String fieldName, String operationType) {
             return environment -> {
                 Vertx vertx = IGuiceContext.get(Vertx.class);
                 WebClient client = WebClient.create(vertx);
 
                 String query = buildRemoteQuery(environment, fieldName, operationType);
-                JsonObject variables = environment.getArguments() != null && !environment.getArguments().isEmpty()
+                JsonObject variables = environment.getArguments() != null
+                                && !environment.getArguments().isEmpty()
                         ? JsonObject.mapFrom(environment.getArguments())
                         : new JsonObject();
-                JsonObject requestBody = new JsonObject()
-                        .put("query", query)
-                        .put("variables", variables);
+                JsonObject requestBody = new JsonObject().put("query", query).put("variables", variables);
 
                 CompletableFuture<Object> future = new CompletableFuture<>();
                 long timeoutMs = Long.parseLong(Environment.getProperty("GRAPHQL_GATEWAY_TIMEOUT_MS", "10000"));
@@ -229,22 +211,16 @@ public class RemoteGraphQLSchemaProvider implements IGraphQLSchemaProvider<Remot
                         .putHeader("Content-Type", "application/json")
                         .sendJsonObject(requestBody)
                         .onSuccess(response -> {
-                            try
-                            {
+                            try {
                                 JsonObject body = response.bodyAsJsonObject();
-                                if (body.containsKey("errors") && !body.containsKey("data"))
-                                {
-                                    future.completeExceptionally(new RuntimeException(
-                                            "Remote GraphQL error from " + remoteUrl + ": " + body.getJsonArray("errors")));
-                                }
-                                else
-                                {
+                                if (body.containsKey("errors") && !body.containsKey("data")) {
+                                    future.completeExceptionally(new RuntimeException("Remote GraphQL error from "
+                                            + remoteUrl + ": " + body.getJsonArray("errors")));
+                                } else {
                                     JsonObject data = body.getJsonObject("data");
                                     future.complete(data != null ? convertJsonValue(data.getValue(fieldName)) : null);
                                 }
-                            }
-                            catch (Throwable t)
-                            {
+                            } catch (Throwable t) {
                                 future.completeExceptionally(t);
                             }
                         })
@@ -254,37 +230,30 @@ public class RemoteGraphQLSchemaProvider implements IGraphQLSchemaProvider<Remot
             };
         }
 
-        private String buildRemoteQuery(DataFetchingEnvironment environment, String fieldName, String operationType)
-        {
+        private String buildRemoteQuery(DataFetchingEnvironment environment, String fieldName, String operationType) {
             var selectionSet = environment.getSelectionSet();
-            if (selectionSet != null && !selectionSet.getFields().isEmpty())
-            {
+            if (selectionSet != null && !selectionSet.getFields().isEmpty()) {
                 StringBuilder fields = new StringBuilder();
-                for (var field : selectionSet.getFields())
-                {
+                for (var field : selectionSet.getFields()) {
                     // Only include immediate fields (not nested paths with /)
-                    if (!field.getQualifiedName().contains("/"))
-                    {
+                    if (!field.getQualifiedName().contains("/")) {
                         fields.append(field.getName()).append(" ");
                     }
                 }
-                if (!fields.isEmpty())
-                {
+                if (!fields.isEmpty()) {
                     return operationType + " { " + fieldName + " { " + fields + "} }";
                 }
             }
             return operationType + " { " + fieldName + " }";
         }
 
-        private Object convertJsonValue(Object value)
-        {
+        private Object convertJsonValue(Object value) {
             if (value instanceof JsonObject jsonObj) return jsonObj.getMap();
             if (value instanceof JsonArray jsonArr) return jsonArr.getList();
             return value;
         }
 
-        private String introspectSchema(String url, long timeoutMs)
-        {
+        private String introspectSchema(String url, long timeoutMs) {
             Vertx vertx = IGuiceContext.get(Vertx.class);
             WebClient client = WebClient.create(vertx);
 
@@ -295,56 +264,56 @@ public class RemoteGraphQLSchemaProvider implements IGraphQLSchemaProvider<Remot
                     .putHeader("Content-Type", "application/json")
                     .sendJsonObject(requestBody)
                     .onSuccess(response -> {
-                        try
-                        {
+                        try {
                             JsonObject body = response.bodyAsJsonObject();
-                            if (body.containsKey("data"))
-                            {
-                                String sdl = convertIntrospectionToSDL(body.getJsonObject("data").getJsonObject("__schema"));
+                            if (body.containsKey("data")) {
+                                String sdl = convertIntrospectionToSDL(
+                                        body.getJsonObject("data").getJsonObject("__schema"));
                                 future.complete(sdl);
-                            }
-                            else
-                            {
+                            } else {
                                 future.complete(null);
                             }
-                        }
-                        catch (Throwable t)
-                        {
+                        } catch (Throwable t) {
                             future.completeExceptionally(t);
                         }
                     })
                     .onFailure(future::completeExceptionally);
 
-            try
-            {
+            try {
                 return future.get(timeoutMs, TimeUnit.MILLISECONDS);
-            }
-            catch (Throwable t)
-            {
+            } catch (Throwable t) {
                 log.log(Level.WARNING, "Introspection failed for " + url, t);
                 return null;
             }
         }
 
-        private String convertIntrospectionToSDL(JsonObject schema)
-        {
+        private String convertIntrospectionToSDL(JsonObject schema) {
             StringBuilder sdl = new StringBuilder();
-            Set<String> builtInTypes = Set.of("String", "Int", "Float", "Boolean", "ID",
-                    "__Schema", "__Type", "__Field", "__InputValue", "__EnumValue", "__Directive",
-                    "__DirectiveLocation", "__TypeKind");
+            Set<String> builtInTypes = Set.of(
+                    "String",
+                    "Int",
+                    "Float",
+                    "Boolean",
+                    "ID",
+                    "__Schema",
+                    "__Type",
+                    "__Field",
+                    "__InputValue",
+                    "__EnumValue",
+                    "__Directive",
+                    "__DirectiveLocation",
+                    "__TypeKind");
 
             JsonArray types = schema.getJsonArray("types");
             if (types == null) return "";
 
-            for (int i = 0; i < types.size(); i++)
-            {
+            for (int i = 0; i < types.size(); i++) {
                 JsonObject type = types.getJsonObject(i);
                 String name = type.getString("name");
                 String kind = type.getString("kind");
                 if (builtInTypes.contains(name) || name.startsWith("__")) continue;
 
-                switch (kind)
-                {
+                switch (kind) {
                     case "OBJECT" -> sdl.append(buildObjectType(type, name));
                     case "INPUT_OBJECT" -> sdl.append(buildInputType(type, name));
                     case "ENUM" -> sdl.append(buildEnumType(type, name));
@@ -354,34 +323,39 @@ public class RemoteGraphQLSchemaProvider implements IGraphQLSchemaProvider<Remot
                 }
             }
 
-            String queryTypeName = schema.getJsonObject("queryType") != null ? schema.getJsonObject("queryType").getString("name") : null;
-            String mutationTypeName = schema.getJsonObject("mutationType") != null ? schema.getJsonObject("mutationType").getString("name") : null;
-            String subscriptionTypeName = schema.getJsonObject("subscriptionType") != null ? schema.getJsonObject("subscriptionType").getString("name") : null;
+            String queryTypeName = schema.getJsonObject("queryType") != null
+                    ? schema.getJsonObject("queryType").getString("name")
+                    : null;
+            String mutationTypeName = schema.getJsonObject("mutationType") != null
+                    ? schema.getJsonObject("mutationType").getString("name")
+                    : null;
+            String subscriptionTypeName = schema.getJsonObject("subscriptionType") != null
+                    ? schema.getJsonObject("subscriptionType").getString("name")
+                    : null;
 
-            if ((queryTypeName != null && !"Query".equals(queryTypeName)) ||
-                    (mutationTypeName != null && !"Mutation".equals(mutationTypeName)) ||
-                    (subscriptionTypeName != null && !"Subscription".equals(subscriptionTypeName)))
-            {
+            if ((queryTypeName != null && !"Query".equals(queryTypeName))
+                    || (mutationTypeName != null && !"Mutation".equals(mutationTypeName))
+                    || (subscriptionTypeName != null && !"Subscription".equals(subscriptionTypeName))) {
                 sdl.append("schema {\n");
-                if (queryTypeName != null) sdl.append("  query: ").append(queryTypeName).append("\n");
-                if (mutationTypeName != null) sdl.append("  mutation: ").append(mutationTypeName).append("\n");
-                if (subscriptionTypeName != null) sdl.append("  subscription: ").append(subscriptionTypeName).append("\n");
+                if (queryTypeName != null)
+                    sdl.append("  query: ").append(queryTypeName).append("\n");
+                if (mutationTypeName != null)
+                    sdl.append("  mutation: ").append(mutationTypeName).append("\n");
+                if (subscriptionTypeName != null)
+                    sdl.append("  subscription: ").append(subscriptionTypeName).append("\n");
                 sdl.append("}\n\n");
             }
 
             return sdl.toString();
         }
 
-        private String buildObjectType(JsonObject type, String name)
-        {
+        private String buildObjectType(JsonObject type, String name) {
             StringBuilder sb = new StringBuilder();
             sb.append("type ").append(name);
             JsonArray interfaces = type.getJsonArray("interfaces");
-            if (interfaces != null && !interfaces.isEmpty())
-            {
+            if (interfaces != null && !interfaces.isEmpty()) {
                 sb.append(" implements ");
-                for (int j = 0; j < interfaces.size(); j++)
-                {
+                for (int j = 0; j < interfaces.size(); j++) {
                     if (j > 0) sb.append(" & ");
                     sb.append(interfaces.getJsonObject(j).getString("name"));
                 }
@@ -392,42 +366,40 @@ public class RemoteGraphQLSchemaProvider implements IGraphQLSchemaProvider<Remot
             return sb.toString();
         }
 
-        private String buildInputType(JsonObject type, String name)
-        {
+        private String buildInputType(JsonObject type, String name) {
             StringBuilder sb = new StringBuilder();
             sb.append("input ").append(name).append(" {\n");
             JsonArray inputFields = type.getJsonArray("inputFields");
-            if (inputFields != null)
-            {
-                for (int j = 0; j < inputFields.size(); j++)
-                {
+            if (inputFields != null) {
+                for (int j = 0; j < inputFields.size(); j++) {
                     JsonObject field = inputFields.getJsonObject(j);
-                    sb.append("  ").append(field.getString("name")).append(": ")
-                            .append(typeRefToString(field.getJsonObject("type"))).append("\n");
+                    sb.append("  ")
+                            .append(field.getString("name"))
+                            .append(": ")
+                            .append(typeRefToString(field.getJsonObject("type")))
+                            .append("\n");
                 }
             }
             sb.append("}\n\n");
             return sb.toString();
         }
 
-        private String buildEnumType(JsonObject type, String name)
-        {
+        private String buildEnumType(JsonObject type, String name) {
             StringBuilder sb = new StringBuilder();
             sb.append("enum ").append(name).append(" {\n");
             JsonArray enumValues = type.getJsonArray("enumValues");
-            if (enumValues != null)
-            {
-                for (int j = 0; j < enumValues.size(); j++)
-                {
-                    sb.append("  ").append(enumValues.getJsonObject(j).getString("name")).append("\n");
+            if (enumValues != null) {
+                for (int j = 0; j < enumValues.size(); j++) {
+                    sb.append("  ")
+                            .append(enumValues.getJsonObject(j).getString("name"))
+                            .append("\n");
                 }
             }
             sb.append("}\n\n");
             return sb.toString();
         }
 
-        private String buildInterfaceType(JsonObject type, String name)
-        {
+        private String buildInterfaceType(JsonObject type, String name) {
             StringBuilder sb = new StringBuilder();
             sb.append("interface ").append(name).append(" {\n");
             appendFields(sb, type.getJsonArray("fields"));
@@ -435,15 +407,12 @@ public class RemoteGraphQLSchemaProvider implements IGraphQLSchemaProvider<Remot
             return sb.toString();
         }
 
-        private String buildUnionType(JsonObject type, String name)
-        {
+        private String buildUnionType(JsonObject type, String name) {
             StringBuilder sb = new StringBuilder();
             sb.append("union ").append(name).append(" = ");
             JsonArray possibleTypes = type.getJsonArray("possibleTypes");
-            if (possibleTypes != null)
-            {
-                for (int j = 0; j < possibleTypes.size(); j++)
-                {
+            if (possibleTypes != null) {
+                for (int j = 0; j < possibleTypes.size(); j++) {
                     if (j > 0) sb.append(" | ");
                     sb.append(possibleTypes.getJsonObject(j).getString("name"));
                 }
@@ -452,37 +421,35 @@ public class RemoteGraphQLSchemaProvider implements IGraphQLSchemaProvider<Remot
             return sb.toString();
         }
 
-        private void appendFields(StringBuilder sb, JsonArray fields)
-        {
+        private void appendFields(StringBuilder sb, JsonArray fields) {
             if (fields == null) return;
-            for (int j = 0; j < fields.size(); j++)
-            {
+            for (int j = 0; j < fields.size(); j++) {
                 JsonObject field = fields.getJsonObject(j);
                 sb.append("  ").append(field.getString("name"));
                 JsonArray args = field.getJsonArray("args");
-                if (args != null && !args.isEmpty())
-                {
+                if (args != null && !args.isEmpty()) {
                     sb.append("(");
-                    for (int k = 0; k < args.size(); k++)
-                    {
+                    for (int k = 0; k < args.size(); k++) {
                         if (k > 0) sb.append(", ");
                         JsonObject arg = args.getJsonObject(k);
-                        sb.append(arg.getString("name")).append(": ").append(typeRefToString(arg.getJsonObject("type")));
+                        sb.append(arg.getString("name"))
+                                .append(": ")
+                                .append(typeRefToString(arg.getJsonObject("type")));
                     }
                     sb.append(")");
                 }
-                sb.append(": ").append(typeRefToString(field.getJsonObject("type"))).append("\n");
+                sb.append(": ")
+                        .append(typeRefToString(field.getJsonObject("type")))
+                        .append("\n");
             }
         }
 
-        private String typeRefToString(JsonObject typeRef)
-        {
+        private String typeRefToString(JsonObject typeRef) {
             if (typeRef == null) return "String";
             String kind = typeRef.getString("kind");
             String name = typeRef.getString("name");
             JsonObject ofType = typeRef.getJsonObject("ofType");
-            return switch (kind)
-            {
+            return switch (kind) {
                 case "NON_NULL" -> typeRefToString(ofType) + "!";
                 case "LIST" -> "[" + typeRefToString(ofType) + "]";
                 default -> name != null ? name : "String";
@@ -494,10 +461,8 @@ public class RemoteGraphQLSchemaProvider implements IGraphQLSchemaProvider<Remot
          * Uses reflection to avoid hard compile-time dependency on service-registry module.
          */
         @SuppressWarnings("unchecked")
-        private Map<String, String> getRemoteGraphQLUrls()
-        {
-            try
-            {
+        private Map<String, String> getRemoteGraphQLUrls() {
+            try {
                 Class<?> registryClass = Class.forName("com.guicedee.service.registry.ServiceRegistry");
                 var allMethod = registryClass.getMethod("all");
                 Map<String, Object> services = (Map<String, Object>) allMethod.invoke(null);
@@ -505,8 +470,7 @@ public class RemoteGraphQLSchemaProvider implements IGraphQLSchemaProvider<Remot
                 String environment = Environment.getProperty("GRAPHQL_GATEWAY_ENVIRONMENT", "");
                 Map<String, String> result = new LinkedHashMap<>();
 
-                for (var entry : services.entrySet())
-                {
+                for (var entry : services.entrySet()) {
                     Object serviceEntry = entry.getValue();
                     Class<?> entryClass = serviceEntry.getClass();
 
@@ -518,8 +482,7 @@ public class RemoteGraphQLSchemaProvider implements IGraphQLSchemaProvider<Remot
 
                     // Environment filter
                     String envFilter = metadata.getOrDefault("graphqlEnvironments", "");
-                    if (!envFilter.isEmpty() && !environment.isEmpty())
-                    {
+                    if (!envFilter.isEmpty() && !environment.isEmpty()) {
                         boolean allowed = Arrays.stream(envFilter.split(","))
                                 .map(String::trim)
                                 .anyMatch(e -> e.equalsIgnoreCase(environment));
@@ -528,8 +491,7 @@ public class RemoteGraphQLSchemaProvider implements IGraphQLSchemaProvider<Remot
 
                     // Health check
                     var isHealthyMethod = entryClass.getMethod("isHealthy");
-                    if (!(boolean) isHealthyMethod.invoke(serviceEntry))
-                    {
+                    if (!(boolean) isHealthyMethod.invoke(serviceEntry)) {
                         log.info("GraphQL Gateway: Skipping unhealthy service '" + entry.getKey() + "'");
                         continue;
                     }
@@ -542,25 +504,19 @@ public class RemoteGraphQLSchemaProvider implements IGraphQLSchemaProvider<Remot
                 }
 
                 return result;
-            }
-            catch (ClassNotFoundException e)
-            {
+            } catch (ClassNotFoundException e) {
                 log.fine("GraphQL Gateway: service-registry not on classpath, gateway disabled");
                 return Map.of();
-            }
-            catch (Throwable t)
-            {
+            } catch (Throwable t) {
                 log.log(Level.WARNING, "GraphQL Gateway: Error accessing service registry", t);
                 return Map.of();
             }
         }
 
-        private boolean isEnabled()
-        {
+        private boolean isEnabled() {
             return Boolean.parseBoolean(Environment.getProperty("GRAPHQL_GATEWAY_ENABLED", "false"));
         }
 
         record RemoteServiceSchema(String serviceName, String url, TypeDefinitionRegistry registry) {}
     }
 }
-

@@ -17,12 +17,10 @@ import com.guicedee.vertx.web.spi.VertxRouterConfigurator;
  * are introspected, their schemas merged, and queries proxied to the originating service.</p>
  */
 module com.guicedee.vertx.graphql {
-
     requires transitive com.guicedee.vertx.web;
     requires transitive io.vertx.web.graphql;
     requires transitive com.graphqljava;
     requires transitive org.dataloader;
-
     requires java.logging;
     requires static lombok;
 
@@ -42,14 +40,20 @@ module com.guicedee.vertx.graphql {
     uses com.guicedee.vertx.graphql.services.IGraphQLDataLoaderProvider;
 
     // SPI implementations this module provides
-    provides IGuiceModule with GraphQLModule;
-    provides VertxRouterConfigurator with GraphQLRouterConfigurator;
-    provides VertxHttpServerOptionsConfigurator with GraphQLRouterConfigurator;
-    provides com.guicedee.vertx.graphql.services.IGraphQLSchemaProvider
-        with com.guicedee.vertx.graphql.gateway.RemoteGraphQLSchemaProvider;
+    provides IGuiceModule with
+            GraphQLModule;
+    provides VertxRouterConfigurator with
+            GraphQLRouterConfigurator;
+    provides VertxHttpServerOptionsConfigurator with
+            GraphQLRouterConfigurator;
+    provides com.guicedee.vertx.graphql.services.IGraphQLSchemaProvider with
+            com.guicedee.vertx.graphql.gateway.RemoteGraphQLSchemaProvider;
 
     // Open implementation packages for Guice injection
-    opens com.guicedee.vertx.graphql to com.google.guice;
-    opens com.guicedee.vertx.graphql.implementations to com.google.guice;
-    opens com.guicedee.vertx.graphql.gateway to com.google.guice;
+    opens com.guicedee.vertx.graphql to
+            com.google.guice;
+    opens com.guicedee.vertx.graphql.implementations to
+            com.google.guice;
+    opens com.guicedee.vertx.graphql.gateway to
+            com.google.guice;
 }

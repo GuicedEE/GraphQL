@@ -30,11 +30,9 @@ import java.util.logging.Logger;
  */
 @Log4j2
 public class GraphQLRouterConfigurator
-        implements VertxRouterConfigurator<GraphQLRouterConfigurator>, VertxHttpServerOptionsConfigurator
-{
+        implements VertxRouterConfigurator<GraphQLRouterConfigurator>, VertxHttpServerOptionsConfigurator {
     @Override
-    public Integer sortOrder()
-    {
+    public Integer sortOrder() {
         // After REST routes (which are at MIN_VALUE + 50-70 range), before general catch-all routes
         return Integer.MIN_VALUE + 100;
     }
@@ -47,23 +45,18 @@ public class GraphQLRouterConfigurator
      * @return the same router instance
      */
     @Override
-    public Router builder(Router router)
-    {
+    public Router builder(Router router) {
         GraphQLOptions options = IGuiceContext.get(GraphQLOptions.class);
         GraphQL graphQL = IGuiceContext.get(GraphQL.class);
         Vertx vertx = IGuiceContext.get(Vertx.class);
 
         // WebSocket handler must be installed BEFORE the HTTP handler on the same path
-        if (options.isWsEnabled())
-        {
-            try
-            {
+        if (options.isWsEnabled()) {
+            try {
                 GraphQLWSHandler wsHandler = GraphQLWSHandler.create(graphQL);
                 router.route(options.getWsPath()).handler(wsHandler);
                 log.info("GraphQL WebSocket handler mounted at " + options.getWsPath());
-            }
-            catch (Throwable t)
-            {
+            } catch (Throwable t) {
                 log.fatal("Failed to mount GraphQL WebSocket handler", t);
             }
         }
@@ -85,20 +78,15 @@ public class GraphQLRouterConfigurator
         log.info("GraphQL HTTP handler mounted at " + options.getHttpPath());
 
         // GraphiQL IDE (disabled by default for security)
-        if (options.isGraphiqlEnabled())
-        {
-            try
-            {
-                GraphiQLHandlerOptions graphiqlOptions = new GraphiQLHandlerOptions()
-                        .setEnabled(true);
+        if (options.isGraphiqlEnabled()) {
+            try {
+                GraphiQLHandlerOptions graphiqlOptions = new GraphiQLHandlerOptions().setEnabled(true);
 
                 GraphiQLHandler graphiqlHandler = GraphiQLHandler.create(vertx, graphiqlOptions);
                 router.route(options.getGraphiqlPath() + "*").subRouter(graphiqlHandler.router());
                 log.info("GraphiQL IDE mounted at " + options.getGraphiqlPath());
-            }
-            catch (Throwable t)
-            {
-                log.fatal( "Failed to mount GraphiQL handler", t);
+            } catch (Throwable t) {
+                log.fatal("Failed to mount GraphiQL handler", t);
             }
         }
 
@@ -112,14 +100,12 @@ public class GraphQLRouterConfigurator
      * @return the updated options
      */
     @Override
-    public HttpServerOptions builder(HttpServerOptions options)
-    {
+    public HttpServerOptions builder(HttpServerOptions options) {
         // Add additively so we never clobber sub-protocols registered by other modules
         // (e.g. JWebMP/STOMP "v1x.stomp"). A destructive set here would reject those
         // clients' WebSocket handshakes.
         if (options.getWebSocketSubProtocols() == null
-                || !options.getWebSocketSubProtocols().contains("graphql-transport-ws"))
-        {
+                || !options.getWebSocketSubProtocols().contains("graphql-transport-ws")) {
             options.addWebSocketSubProtocol("graphql-transport-ws");
         }
         return options;
@@ -131,24 +117,20 @@ public class GraphQLRouterConfigurator
      * @return a fresh data loader registry
      */
     @SuppressWarnings("rawtypes")
-    private DataLoaderRegistry buildDataLoaderRegistry()
-    {
+    private DataLoaderRegistry buildDataLoaderRegistry() {
         DataLoaderRegistry registry = new DataLoaderRegistry();
-        Set<IGraphQLDataLoaderProvider> providers = IGuiceContext.loaderToSet(
-                ServiceLoader.load(IGraphQLDataLoaderProvider.class));
-        for (IGraphQLDataLoaderProvider<?> provider : providers)
-        {
-            try
-            {
+        Set<IGraphQLDataLoaderProvider> providers =
+                IGuiceContext.loaderToSet(ServiceLoader.load(IGraphQLDataLoaderProvider.class));
+        for (IGraphQLDataLoaderProvider<?> provider : providers) {
+            try {
                 provider.configureDataLoaders(registry);
-            }
-            catch (Throwable t)
-            {
-                log.fatal("Error configuring data loader from " + provider.getClass().getName(), t);
+            } catch (Throwable t) {
+                log.fatal(
+                        "Error configuring data loader from "
+                                + provider.getClass().getName(),
+                        t);
             }
         }
         return registry;
     }
 }
-
-

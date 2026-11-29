@@ -23,14 +23,13 @@ import lombok.Data;
  */
 @Data
 @Singleton
-public class GraphQLOptions
-{
+public class GraphQLOptions {
     private String httpPath = Environment.getProperty("GRAPHQL_HTTP_PATH", "/graphql");
     private boolean wsEnabled = Boolean.parseBoolean(Environment.getProperty("GRAPHQL_WS_ENABLED", "true"));
     private String wsPath = Environment.getProperty("GRAPHQL_WS_PATH", "/graphql");
     private boolean graphiqlEnabled = Boolean.parseBoolean(Environment.getProperty("GRAPHIQL_ENABLED", "false"));
     private String graphiqlPath = Environment.getProperty("GRAPHIQL_PATH", "/graphiql");
-    private boolean batchingEnabled = Boolean.parseBoolean(Environment.getProperty("GRAPHQL_BATCHING_ENABLED", "false"));
+    private boolean batchingEnabled =
+            Boolean.parseBoolean(Environment.getProperty("GRAPHQL_BATCHING_ENABLED", "false"));
     private boolean uploadsEnabled = Boolean.parseBoolean(Environment.getProperty("GRAPHQL_UPLOADS_ENABLED", "false"));
 }
-

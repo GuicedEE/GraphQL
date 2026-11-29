@@ -8,11 +8,9 @@ import graphql.schema.idl.TypeDefinitionRegistry;
 /**
  * Test schema provider that contributes a simple "hello" query.
  */
-public class TestSchemaProvider implements IGraphQLSchemaProvider<TestSchemaProvider>
-{
+public class TestSchemaProvider implements IGraphQLSchemaProvider<TestSchemaProvider> {
     @Override
-    public TypeDefinitionRegistry getTypeDefinitions()
-    {
+    public TypeDefinitionRegistry getTypeDefinitions() {
         return new SchemaParser().parse("""
                 type Query {
                     hello: String
@@ -25,12 +23,11 @@ public class TestSchemaProvider implements IGraphQLSchemaProvider<TestSchemaProv
     }
 
     @Override
-    public RuntimeWiring.Builder configureWiring(RuntimeWiring.Builder builder)
-    {
-        return builder.type("Query", b -> b
-                .dataFetcher("hello", env -> "Hello, GraphQL!")
-                .dataFetcher("greet", env -> "Hello, " + env.getArgument("name") + "!")
-        ).type("Mutation", b -> b.dataFetcher("acknowledge", env -> true));
+    public RuntimeWiring.Builder configureWiring(RuntimeWiring.Builder builder) {
+        return builder.type(
+                        "Query",
+                        b -> b.dataFetcher("hello", env -> "Hello, GraphQL!")
+                                .dataFetcher("greet", env -> "Hello, " + env.getArgument("name") + "!"))
+                .type("Mutation", b -> b.dataFetcher("acknowledge", env -> true));
     }
 }
-

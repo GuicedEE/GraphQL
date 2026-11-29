@@ -16,29 +16,26 @@ import static org.junit.jupiter.api.Assertions.*;
  * Integration test that bootstraps Guiced, starts the Vert.x HTTP server,
  * and verifies the GraphQL HTTP endpoint.
  */
-public class GraphQLEndpointTest
-{
+public class GraphQLEndpointTest {
     @Test
-    public void testGraphQLHttpEndpoint() throws Exception
-    {
+    public void testGraphQLHttpEndpoint() throws Exception {
         System.out.println("Starting GraphQL integration test...");
-        IGuiceContext.instance()
-                     .inject();
+        IGuiceContext.instance().inject();
 
         // Allow time for the Vert.x HTTP server to start listening
         Thread.sleep(2000);
 
         HttpClient client = HttpClient.newBuilder()
-                                      .connectTimeout(Duration.of(5, ChronoUnit.SECONDS))
-                                      .build();
+                .connectTimeout(Duration.of(5, ChronoUnit.SECONDS))
+                .build();
 
         // Test simple hello query
         HttpResponse<String> response = client.send(
                 HttpRequest.newBuilder()
-                           .POST(HttpRequest.BodyPublishers.ofString("{\"query\": \"{ hello }\"}"))
-                           .header("Content-Type", "application/json")
-                           .uri(new URI("http://localhost:8080/graphql"))
-                           .build(),
+                        .POST(HttpRequest.BodyPublishers.ofString("{\"query\": \"{ hello }\"}"))
+                        .header("Content-Type", "application/json")
+                        .uri(new URI("http://localhost:8080/graphql"))
+                        .build(),
                 HttpResponse.BodyHandlers.ofString());
 
         System.out.println("Response from /graphql (hello) - " + response.statusCode());
@@ -50,11 +47,10 @@ public class GraphQLEndpointTest
         // Test query with argument
         response = client.send(
                 HttpRequest.newBuilder()
-                           .POST(HttpRequest.BodyPublishers.ofString(
-                                   "{\"query\": \"{ greet(name: \\\"World\\\") }\"}"))
-                           .header("Content-Type", "application/json")
-                           .uri(new URI("http://localhost:8080/graphql"))
-                           .build(),
+                        .POST(HttpRequest.BodyPublishers.ofString("{\"query\": \"{ greet(name: \\\"World\\\") }\"}"))
+                        .header("Content-Type", "application/json")
+                        .uri(new URI("http://localhost:8080/graphql"))
+                        .build(),
                 HttpResponse.BodyHandlers.ofString());
 
         System.out.println("Response from /graphql (greet) - " + response.statusCode());
@@ -63,18 +59,18 @@ public class GraphQLEndpointTest
         assertEquals(200, response.statusCode(), "GraphQL endpoint not available for greet query");
         assertTrue(response.body().contains("Hello, World!"), "Expected greet response");
 
-        response = client.send(HttpRequest.newBuilder()
+        response = client.send(
+                HttpRequest.newBuilder()
                         .POST(HttpRequest.BodyPublishers.ofString("{\"query\":\"mutation { acknowledge }\"}"))
                         .header("Content-Type", "application/json")
-                        .uri(new URI("http://localhost:8080/graphql")).build(), HttpResponse.BodyHandlers.ofString());
+                        .uri(new URI("http://localhost:8080/graphql"))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
         assertEquals(200, response.statusCode());
         assertTrue(response.body().contains("\"acknowledge\":true"), response.body());
     }
 
-    public static void main(String[] args) throws Exception
-    {
+    public static void main(String[] args) throws Exception {
         new GraphQLEndpointTest().testGraphQLHttpEndpoint();
     }
 }
-
-
