@@ -26,7 +26,7 @@ Built on [Vert.x 5](https://vertx.io/) · [GraphQL-Java](https://www.graphql-jav
 <summary>Gradle (Kotlin DSL)</summary>
 
 ```kotlin
-implementation("guiced.net:graphql:2.6.0")
+implementation("guiced.net:graphql:2.7.0-SNAPSHOT")
 ```
 </details>
 
